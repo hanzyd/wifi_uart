@@ -13,7 +13,6 @@
 #include <freertos/task.h>
 #include <freertos/event_groups.h>
 
-#include <driver/uart.h>
 #include <esp_wifi.h>
 #include <esp_netif.h>
 
@@ -23,12 +22,10 @@
 
 #include "wifi.h"
 
-#define UART_BUF_SIZE 1024
+#define KBD_BUF_SIZE 1024
 #define SRV_PORT 8888
 
-static QueueHandle_t uart_queue;
-static char rx_buff[UART_BUF_SIZE];
-static uint8_t tx_buff[UART_BUF_SIZE];
+static char rx_buff[KBD_BUF_SIZE];
 
 
 static void close_sock(int *sock)
@@ -109,118 +106,7 @@ static void recv_wifi_write_uart_task(void *arg)
 		if (len < 0) {
 			close_sock(client);
 		} else {
-			uart_write_bytes(UART_NUM_0, rx_buff, len);
-		}
-	}
-
-	vTaskDelete(NULL);
-}
-
-static void init_uart(void)
-{
-	uart_config_t uart_config = {
-		// writing down the conditions of the uart.
-		.baud_rate = 115200,
-		.data_bits = UART_DATA_8_BITS,
-		.parity = UART_PARITY_DISABLE,
-		.stop_bits = UART_STOP_BITS_1,
-		.flow_ctrl = UART_HW_FLOWCTRL_DISABLE
-	};
-
-	// We won't use a buffer for sending data.
-	// starting UART with a rx and tx buffer of 2048
-	// with no queue and no interrupt function.
-	uart_driver_install(UART_NUM_0, UART_BUF_SIZE * 2, 0, 2, &uart_queue, 0);
-	uart_param_config(UART_NUM_0, &uart_config);
-}
-
-static bool read_uart_send_wifi(int client, size_t length)
-{
-	ssize_t len, offs, sent;
-	int retry;
-
-	while (length) {
-
-		len = length < UART_BUF_SIZE ? length : UART_BUF_SIZE;
-		len = uart_read_bytes(UART_NUM_0, tx_buff, len, 20 / portTICK_RATE_MS);
-		if (len < 0)
-			return true;
-
-		length -= len;
-
-		retry = 0;
-		for (sent = offs = 0; offs < len; offs += sent) {
-
-			sent = send(client, &tx_buff[offs], len - offs, 0);
-			if (sent == 0)
-				retry++;
-
-			if (sent)
-				retry = 0;
-
-   			if (sent < 0 || retry > 5)
-				return false;
-		}
-	}
-
-	return true;
-}
-
-static void read_uart_send_wifi_task(void *arg)
-{
-	int *client = (int *)arg;
-	uart_event_t event;
-
-	for (;;) {
-
-		// Waiting for UART event.
-		if (xQueueReceive(uart_queue, (void *)&event, portMAX_DELAY)) {
-
-			switch (event.type) {
-				// Event of UART receiving data
-				// We'd better handler data event fast, there would be much more
-				// data events than other types of events. If we take too much
-				// time on data event, the queue might be full.
-			case UART_DATA:
-				if (*client < 0) {
-					uart_flush_input(UART_NUM_0);
-				} else {
-					bool ok = read_uart_send_wifi(*client, event.size);
-					if (!ok)
-						close_sock(client);
-				}
-				break;
-
-				// Event of HW FIFO overflow detected
-			case UART_FIFO_OVF:
-				// If fifo overflow happened, you should consider adding flow
-				// control for your application. The ISR has already reset the
-				// rx FIFO, As an example, we directly flush the rx buffer here
-				// in order to read more data.
-				uart_flush_input(UART_NUM_0);
-				xQueueReset(uart_queue);
-				break;
-
-				// Event of UART ring buffer full
-			case UART_BUFFER_FULL:
-				// If buffer full happened, you should consider increasing your
-				// buffer size As an example, we directly flush the rx buffer
-				// here in order to read more data.
-				uart_flush_input(UART_NUM_0);
-				xQueueReset(uart_queue);
-				break;
-
-			case UART_PARITY_ERR:
-				break;
-
-				// Event of UART frame error
-			case UART_FRAME_ERR:
-				break;
-
-				// Others
-			default:
-				break;
-			}
+			// uart_write_bytes(UART_NUM_0, rx_buff, len);
 		}
 	}
 
@@ -249,9 +135,7 @@ static void bridge_task(void *pvParameters)
 	if (srv_sock < 0)
 		vTaskDelete(NULL);
 
-	init_uart();
 
-	xTaskCreate(read_uart_send_wifi_task, "u2w", 1024, &client, 2, NULL);
 	xTaskCreate(recv_wifi_write_uart_task, "w2u", 1024, &client, 2, NULL);
 
 	for (;;) {

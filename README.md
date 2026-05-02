@@ -6,7 +6,7 @@
 ```
 $ cd ~/src
 $ git clone https://github.com/espressif/ESP8266_RTOS_SDK.git
-$ git clone https://github.com/hanzyd/wifi_uart.git
+$ git clone https://github.com/hanzyd/wifi_kbd.git
 ```
 ## Setup build environment 
 
@@ -53,25 +53,25 @@ Find IP address of the device
 $ arp espressif
 ...
 
-wifi_uart_ip="ip.address"
+wifi_kbd_ip="ip.address"
 
 Device will host HTTP server with the following endpoints.
 
-$ curl -X GET ${wifi_uart_ip}/info
-Reset: external pin, Active: app1.bin, Name: wifi_uart, Version: 625ef2c
+$ curl -X GET ${wifi_kbd_ip}/info
+Reset: external pin, Active: app1.bin, Name: wifi_kbd, Version: 625ef2c
 
-$ curl -X POST -d "This is an echo test message" ${wifi_uart_ip}/echo -o loopback.txt
+$ curl -X POST -d "This is an echo test message" ${wifi_kbd_ip}/echo -o loopback.txt
 
 $ cat loopback.txt
 This is an echo test message
 
-$ curl -X POST -d "SUSE Labs" ${wifi_uart_ip}/ssid
+$ curl -X POST -d "SUSE Labs" ${wifi_kbd_ip}/ssid
 
-$ curl -X POST -d "Welcome" ${wifi_uart_ip}/password
+$ curl -X POST -d "Welcome" ${wifi_kbd_ip}/password
 
-$ curl -X POST -d "1" ${wifi_uart_ip}/reset
+$ curl -X POST -d "1" ${wifi_kbd_ip}/reset
 
-$ curl -X POST -d "@app2.bin" ${wifi_uart_ip}/upgrade
+$ curl -X POST -d "@app2.bin" ${wifi_kbd_ip}/upgrade
 
-$ socat -,echo=0,raw,escape=0x0f TCP4:${wifi_uart_ip}:8888,keepalive,keepidle=10,keepintvl=10,keepcnt=2
+$ socat -,echo=0,raw,escape=0x0f TCP4:${wifi_kbd_ip}:8888,keepalive,keepidle=10,keepintvl=10,keepcnt=2
 ```

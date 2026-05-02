@@ -3,7 +3,7 @@
 # project subdirectory.
 #
 
-PROJECT_NAME := wifi_uart
+PROJECT_NAME := wifi_kbd
 
 include $(IDF_PATH)/make/project.mk
 

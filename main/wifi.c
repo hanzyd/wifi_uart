@@ -168,9 +168,9 @@ void wifi_start_ap(void)
 	esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
 							   &wifi_ap_events, NULL);
 
-    esp_efuse_mac_get_default(mac);
+	esp_efuse_mac_get_default(mac);
 
-	len = snprintf(ssid, sizeof(ssid), "UART-%02x%02x%02x", mac[3], mac[4], mac[5]);
+	len = snprintf(ssid, sizeof(ssid), "KBD-%02x%02x%02x", mac[3], mac[4], mac[5]);
 
 	memset(&config, 0, sizeof(config));
 
