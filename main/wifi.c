@@ -20,6 +20,7 @@
 #include <esp_event.h>
 #include <esp_log.h>
 #include <nvs_flash.h>
+#include <esp_mac.h>
 
 #include <lwip/err.h>
 #include <lwip/sys.h>
@@ -88,6 +89,8 @@ bool wifi_start_sta_and_connect(void)
 	size_t len;
 	bool ok;
 
+	esp_netif_create_default_wifi_sta();
+
 	if (!g_wifi_events)
 		g_wifi_events = xEventGroupCreate();
 
@@ -100,7 +103,7 @@ bool wifi_start_sta_and_connect(void)
 		.sta = {
 			.ssid = EXAMPLE_ESP_WIFI_SSID,
 			.password = EXAMPLE_ESP_WIFI_PASS,
-			.threshold.authmode = WIFI_AUTH_WPA2_PSK
+			.threshold.authmode = WIFI_AUTH_WPA2_WPA3_PSK,
 		}
 	};
 
@@ -122,7 +125,7 @@ bool wifi_start_sta_and_connect(void)
 		memcpy(config.sta.password, password, len);
 	}
 
-	esp_wifi_set_config(ESP_IF_WIFI_STA, &config);
+	esp_wifi_set_config(WIFI_IF_STA, &config);
 	esp_wifi_start();
 
 	/* Waiting until either the connection is established (WIFI_CONNECTED_BIT)
@@ -160,6 +163,8 @@ void wifi_start_ap(void)
 	uint8_t mac[6];
 	size_t len;
 
+	esp_netif_create_default_wifi_ap();
+	
 	esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
 							   &wifi_ap_events, NULL);
 
@@ -189,7 +194,7 @@ void wifi_start_ap(void)
 	esp_wifi_set_country(&country);
 	config.ap.max_connection = 3;
 	config.ap.authmode = WIFI_AUTH_WPA_WPA2_PSK;
-	esp_wifi_set_config(ESP_IF_WIFI_AP, &config);
+	esp_wifi_set_config(WIFI_IF_AP, &config);
 	esp_wifi_start();
 }
 

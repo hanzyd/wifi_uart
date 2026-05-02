@@ -1,8 +1,25 @@
-set(srcs
-    "bridge.c"
-    "http.c"
-    "ota.c"
-    "wifi.c"
-    "nvm.c")
-
-idf_component_register(SRCS "${srcs}")
+idf_component_register(
+    SRCS
+        "bridge.c"
+        "http.c"
+        "ota.c"
+        "wifi.c"
+        "nvm.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        "nvs_flash"
+        "esp_http_server"
+        "esp_event"
+        "esp_netif"
+        "esp_wifi"
+		"esp_hw_support"
+		"esp_http_server"
+		"esp_app_format"
+		"app_update"
+		"spi_flash"
+		"esp_event"
+		"esp_netif"
+    PRIV_REQUIRES
+        "esp_timer"
+)

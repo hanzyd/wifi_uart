@@ -12,6 +12,13 @@
 #include <freertos/task.h>
 #include <esp_event.h>
 #include <esp_system.h>
+#include <esp_wifi_types.h>
+#include <esp_chip_info.h>
+#include <esp_flash.h>
+#include <esp_app_desc.h>
+#include <esp_app_format.h>
+#include <esp_netif.h>
+#include <esp_wifi.h>
 
 #include <esp_http_server.h>
 #include <esp_ota_ops.h>
@@ -177,9 +184,18 @@ static const char *reset_codes[] = {
 esp_err_t info_endpoint(httpd_req_t *req)
 {
 	const esp_partition_t* part;
-	char resp_str[128];
+	char resp_str[196];
 	const char *why, *label, *app;
 	const esp_app_desc_t *desc;
+	esp_chip_info_t info;
+	uint32_t flash_size;
+
+	esp_chip_info(&info);
+
+	if (esp_flash_get_size(NULL, &flash_size) != ESP_OK) 
+		flash_size = 0;
+
+	flash_size = flash_size / (uint32_t)(1024 * 1024);
 
 	part = esp_ota_get_running_partition();
 	if (part)
@@ -201,11 +217,19 @@ esp_err_t info_endpoint(httpd_req_t *req)
 	else
 		app = "unknown";
 
-	desc = esp_ota_get_app_description();
+	desc = esp_app_get_description();
 
 	snprintf(resp_str, sizeof(resp_str),
-			 "Reset: %s, Active: %s, Name: %s, Version: %s\n", why, app,
-			 desc->project_name, desc->version);
+		 "Reset: %s, Active: %s, %" PRIu32 "MB, Version: %s, %s %d CPU core(s), %s%s%s%s\n",
+		 why, app, flash_size, desc->version,
+		 CONFIG_IDF_TARGET, info.cores,
+		 (info.features & CHIP_FEATURE_WIFI_BGN) ? "WiFi/" : "",
+		 (info.features & CHIP_FEATURE_BT) ? "BT" : "",
+		 (info.features & CHIP_FEATURE_BLE) ? "BLE" : "",
+		 (info.features & CHIP_FEATURE_IEEE802154) ?
+			 ", 802.15.4 (Zigbee/Thread)" :
+			 "");
+
 	httpd_resp_send(req, resp_str, strlen(resp_str));
 	return ESP_OK;
 }
@@ -257,10 +281,15 @@ static void disconnect_handler(void *arg, esp_event_base_t event_base,
 			stop_webserver(*server);
 			*server = NULL;
 		}
+		esp_wifi_connect();
 		break;
 	case WIFI_EVENT_AP_START:
 		if (*server == NULL)
 			*server = start_webserver();
+		break;
+
+	case WIFI_EVENT_STA_START:
+		esp_wifi_connect();
 		break;
 	}
 }
