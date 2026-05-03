@@ -73,5 +73,6 @@ $ curl -X POST -d "1" ${wifi_kbd_ip}/reset
 
 $ curl -X POST -d "@app2.bin" ${wifi_kbd_ip}/upgrade
 
-$ socat -,echo=0,raw,escape=0x0f TCP4:${wifi_kbd_ip}:8888,keepalive,keepidle=10,keepintvl=10,keepcnt=2
+$ curl -X POST --data-binary  $'\x12'  ${wifi_kbd_ip}/kbd
+
 ```

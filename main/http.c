@@ -24,6 +24,7 @@
 #include <esp_ota_ops.h>
 
 #include "nvm.h"
+#include "kbd.h"
 
 static esp_err_t echo_endpoint(httpd_req_t *req)
 {
@@ -58,6 +59,39 @@ static httpd_uri_t echo = {
 	.user_ctx = NULL
 };
 
+static esp_err_t kbd_endpoint(httpd_req_t *req)
+{
+	char buf[100];
+	int ret, remaining = req->content_len;
+
+	while (remaining > 0) {
+		/* Read the data for the request */
+		if ((ret = httpd_req_recv(req, buf,  MIN(remaining, sizeof(buf)))) <= 0) {
+			if (ret == HTTPD_SOCK_ERR_TIMEOUT) {
+				/* Retry receiving if timeout occurred */
+				continue;
+			}
+			return ESP_FAIL;
+		}
+
+		kbd_send(buf, ret);
+
+		/* Send back the same data */
+		// httpd_resp_send_chunk(req, buf, ret);
+		remaining -= ret;
+	}
+
+	// End response
+	httpd_resp_send_chunk(req, NULL, 0);
+	return ESP_OK;
+}
+
+static httpd_uri_t kbd = {
+	.uri = "/kbd",
+	.method = HTTP_POST,
+	.handler = kbd_endpoint,
+	.user_ctx = NULL
+};
 
 static esp_err_t ssid_endpoint(httpd_req_t *req)
 {
@@ -220,14 +254,14 @@ esp_err_t info_endpoint(httpd_req_t *req)
 	desc = esp_app_get_description();
 
 	snprintf(resp_str, sizeof(resp_str),
-		 "Reset: %s, Active: %s, %" PRIu32 "MB, Version: %s, %s %d CPU core(s), %s%s%s%s\n",
+		 "Reset: %s, Active: %s, %" PRIu32 "MB, Version: %s, %s %d CPU(s), %s %s %s %s\n",
 		 why, app, flash_size, desc->version,
 		 CONFIG_IDF_TARGET, info.cores,
-		 (info.features & CHIP_FEATURE_WIFI_BGN) ? "WiFi/" : "",
+		 (info.features & CHIP_FEATURE_WIFI_BGN) ? "WiFi" : "",
 		 (info.features & CHIP_FEATURE_BT) ? "BT" : "",
 		 (info.features & CHIP_FEATURE_BLE) ? "BLE" : "",
 		 (info.features & CHIP_FEATURE_IEEE802154) ?
-			 ", 802.15.4 (Zigbee/Thread)" :
+			 ", 802.15.4" :
 			 "");
 
 	httpd_resp_send(req, resp_str, strlen(resp_str));
@@ -236,7 +270,7 @@ esp_err_t info_endpoint(httpd_req_t *req)
 
 static httpd_uri_t info = {
 	.uri = "/info",
-    .method = HTTP_GET,
+	.method = HTTP_GET,
 	.handler = info_endpoint,
 	.user_ctx = NULL
 };
@@ -255,6 +289,7 @@ static httpd_handle_t start_webserver(void)
 		httpd_register_uri_handler(server, &info);
 		httpd_register_uri_handler(server, &ssid);
 		httpd_register_uri_handler(server, &password);
+		httpd_register_uri_handler(server, &kbd);
 		return server;
 	}
 

@@ -5,6 +5,7 @@ idf_component_register(
         "ota.c"
         "wifi.c"
         "nvm.c"
+		"kbd.c"
     INCLUDE_DIRS
         "."
     REQUIRES
@@ -20,6 +21,7 @@ idf_component_register(
 		"spi_flash"
 		"esp_event"
 		"esp_netif"
+		"esp_tinyusb"
     PRIV_REQUIRES
         "esp_timer"
 )
