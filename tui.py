@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 
+import argparse
+import sys
+
 import requests
 from pynput import keyboard
-
-WIFI_KBD_URL = "http://192.168.0.119/kbd"
 
 # USB HID Usage IDs for 104-key American (ANSI) Layout
 HID_MAP = {
@@ -45,25 +46,25 @@ HID_MAP = {
 }
 
 
-def send_key(hid_code, action):
+def send_key(hid_code, action, url):
     try:
         payload = bytes([hid_code, action])
         headers = {'Content-Type': 'application/octet-stream'}
-        requests.post(WIFI_KBD_URL, data=payload, headers=headers)
+        requests.post(url, data=payload, headers=headers)
     except Exception as e:
         print(f"Network Error: {e}")
 
 
-def on_press(key):
+def on_press(key, url):
     name = get_key_name(key)
     if name in HID_MAP:
-        send_key(HID_MAP[name], 1)
+        send_key(HID_MAP[name], 1, url)
 
 
-def on_release(key):
+def on_release(key, url):
     name = get_key_name(key)
     if name in HID_MAP:
-        send_key(HID_MAP[name], 0)
+        send_key(HID_MAP[name], 0, url)
     if key == keyboard.Key.esc:
         return False
 
@@ -76,6 +77,33 @@ def get_key_name(key):
         return str(key).replace('Key.', '').replace('_l', '').replace('_r', '_r')
 
 
-print("ANSI 104-Key Bridge Active. Press ESC to quit.")
-with keyboard.Listener(on_press=on_press, on_release=on_release) as listener:
-    listener.join()
+def main():
+
+    parser = argparse.ArgumentParser(
+        description="ANSI 104-Key Bridge Active. Press ESC to quit."
+    )
+
+    parser.add_argument( "--address", required=True, type=str,  help="IP address of a WiFi keyboard")
+
+    args = parser.parse_args()
+
+    kbd_ep = f'http://{args.address}/kbd'
+    info_ep =  f'http://{args.address}/info'
+
+    try:
+        response = requests.get(info_ep)
+        print(response.text)
+    except Exception as e:
+        print(f"Network Error: {e}")
+        sys.exit(1)
+
+    with keyboard.Listener(on_press=lambda k: on_press(k, kbd_ep), on_release=lambda k: on_release(k, kbd_ep)) as listener:
+        listener.join()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nProcess interrupted by user.")
+        sys.exit(0)
