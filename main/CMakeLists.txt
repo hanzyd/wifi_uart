@@ -2,7 +2,6 @@ idf_component_register(
     SRCS
         "bridge.c"
         "http.c"
-        "ota.c"
         "wifi.c"
         "nvm.c"
 		"kbd.c"
@@ -17,7 +16,6 @@ idf_component_register(
 		"esp_hw_support"
 		"esp_http_server"
 		"esp_app_format"
-		"app_update"
 		"spi_flash"
 		"esp_event"
 		"esp_netif"

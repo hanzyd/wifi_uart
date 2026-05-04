@@ -16,12 +16,10 @@
 #include <esp_chip_info.h>
 #include <esp_flash.h>
 #include <esp_app_desc.h>
-#include <esp_app_format.h>
 #include <esp_netif.h>
 #include <esp_wifi.h>
 
 #include <esp_http_server.h>
-#include <esp_ota_ops.h>
 
 #include "nvm.h"
 #include "kbd.h"
@@ -191,35 +189,9 @@ static httpd_uri_t reset = {
 	.user_ctx = NULL
 };
 
-esp_err_t upgrade_endpoint(httpd_req_t *req);
-
-static httpd_uri_t upgrade = {
-	.uri = "/upgrade",
-	.method = HTTP_POST,
-	.handler = upgrade_endpoint,
-	.user_ctx = NULL
-};
-
-static const char *reset_codes[] = {
-    "unknown",
-    "power-on",
-    "external pin",
-    "esp_restart",
-    "exception/panic",
-    "interrupt watchdog",
-    "task watchdog",
-    "other watchdogs",
-    "exiting deep sleep mode",
-    "brownout reset",
-    "reset over SDIO",
-    "fast reboot"
-};
-
 esp_err_t info_endpoint(httpd_req_t *req)
 {
-	const esp_partition_t* part;
 	char resp_str[196];
-	const char *why, *label, *app;
 	const esp_app_desc_t *desc;
 	esp_chip_info_t info;
 	uint32_t flash_size;
@@ -231,32 +203,11 @@ esp_err_t info_endpoint(httpd_req_t *req)
 
 	flash_size = flash_size / (uint32_t)(1024 * 1024);
 
-	part = esp_ota_get_running_partition();
-	if (part)
-		label = part->label;
-	else
-		label = "unknown";
-
-	esp_reset_reason_t rst = esp_reset_reason();
-
-	if (rst >= sizeof(reset_codes)/sizeof(reset_codes[0]))
-		why = "unknown";
-	else
-		why = reset_codes[rst];
-
-	if (strcmp(label, "ota_0") == 0)
-		app = "app1.bin";
-	else if (strcmp(label, "ota_1") == 0)
-		app = "app2.bin";
-	else
-		app = "unknown";
-
 	desc = esp_app_get_description();
 
 	snprintf(resp_str, sizeof(resp_str),
-		 "Reset: %s, Active: %s, %" PRIu32 "MB, Version: %s, %s %d CPU(s), %s %s %s %s\n",
-		 why, app, flash_size, desc->version,
-		 CONFIG_IDF_TARGET, info.cores,
+		 "Version: %s, %s %d CPU(s), Flash: %" PRIu32 "MB, %s %s %s %s\n",
+		 desc->version, CONFIG_IDF_TARGET, info.cores, flash_size,
 		 (info.features & CHIP_FEATURE_WIFI_BGN) ? "WiFi" : "",
 		 (info.features & CHIP_FEATURE_BT) ? "BT" : "",
 		 (info.features & CHIP_FEATURE_BLE) ? "BLE" : "",
@@ -284,7 +235,6 @@ static httpd_handle_t start_webserver(void)
 	if (httpd_start(&server, &config) == ESP_OK) {
 		// Set URI handlers
 		httpd_register_uri_handler(server, &echo);
-		httpd_register_uri_handler(server, &upgrade);
 		httpd_register_uri_handler(server, &reset);
 		httpd_register_uri_handler(server, &info);
 		httpd_register_uri_handler(server, &ssid);
