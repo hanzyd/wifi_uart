@@ -73,6 +73,6 @@ $ curl -X POST -d "1" ${wifi_kbd_ip}/reset
 
 $ curl -X POST -d "@app2.bin" ${wifi_kbd_ip}/upgrade
 
-$ curl -X POST --data-binary  $'\x12'  ${wifi_kbd_ip}/kbd
+$ curl -X POST  ${wifi_kbd_ip}/kbd  --data-binary  $'\x4\1'
 
 ```
