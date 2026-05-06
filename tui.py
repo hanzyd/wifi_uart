@@ -65,8 +65,6 @@ def on_release(key, url):
     name = get_key_name(key)
     if name in HID_MAP:
         send_key(HID_MAP[name], 0, url)
-    if key == keyboard.Key.esc:
-        return False
 
 
 def get_key_name(key):
@@ -80,7 +78,7 @@ def get_key_name(key):
 def main():
 
     parser = argparse.ArgumentParser(
-        description="ANSI 104-Key Bridge Active. Press ESC to quit."
+        description="ANSI 104-Key Bridge Active. Press Ctrl-C to quit."
     )
 
     parser.add_argument( "--address", required=True, type=str,  help="IP address of a WiFi keyboard")
@@ -96,6 +94,8 @@ def main():
     except Exception as e:
         print(f"Network Error: {e}")
         sys.exit(1)
+
+    print(parser.description)
 
     with keyboard.Listener(on_press=lambda k: on_press(k, kbd_ep), on_release=lambda k: on_release(k, kbd_ep)) as listener:
         listener.join()
