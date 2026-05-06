@@ -54,6 +54,7 @@ static void wifi_sta_events(void *arg, esp_event_base_t event_base,
 {
 	switch (event_id) {
 	case WIFI_EVENT_STA_START:
+		g_retry_num = 0;
 		esp_wifi_connect();
 		break;
 
