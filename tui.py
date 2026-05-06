@@ -68,11 +68,11 @@ def on_release(key, url):
 
 
 def get_key_name(key):
-    try:
-        return key.char.lower()
-    except AttributeError:
-        # Clean up pynput's "Key.ctrl_l" to just "ctrl"
-        return str(key).replace('Key.', '').replace('_l', '').replace('_r', '_r')
+    char = getattr(key, 'char', None)
+    if char:
+        return char.lower()
+    # Clean up pynput's "Key.ctrl_l" to just "ctrl"; keep "_r" for right modifiers.
+    return str(key).replace('Key.', '').removesuffix('_l')
 
 
 def main():
