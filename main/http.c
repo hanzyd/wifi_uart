@@ -266,15 +266,10 @@ static void disconnect_handler(void *arg, esp_event_base_t event_base,
 			stop_webserver(*server);
 			*server = NULL;
 		}
-		esp_wifi_connect();
 		break;
 	case WIFI_EVENT_AP_START:
 		if (*server == NULL)
 			*server = start_webserver();
-		break;
-
-	case WIFI_EVENT_STA_START:
-		esp_wifi_connect();
 		break;
 	}
 }
