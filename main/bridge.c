@@ -35,7 +35,7 @@ static void reset_task(void *pvParameters)
 	}
 }
 
-void star_reset_procedure(void)
+void start_reset_procedure(void)
 {
 	xTaskCreate(reset_task, "reset_task", 512, NULL, 1, NULL);
 }

@@ -161,7 +161,7 @@ static httpd_uri_t password = {
 	.user_ctx = NULL
 };
 
-void star_reset_procedure(void);
+void start_reset_procedure(void);
 
 static esp_err_t reset_endpoint(httpd_req_t *req)
 {
@@ -178,7 +178,7 @@ static esp_err_t reset_endpoint(httpd_req_t *req)
 	/* Respond with empty body */
 	httpd_resp_send(req, NULL, 0);
 
-	star_reset_procedure();
+	start_reset_procedure();
 	return ESP_OK;
 }
 
