@@ -46,6 +46,8 @@ bool nvm_write_key(const char *key, uint8_t val[], size_t len)
 		return false;
 
 	sta = nvs_set_blob(nvs, key, val, len);
+	if (sta == ESP_OK)
+		sta = nvs_commit(nvs);
 
 	nvs_close(nvs);
 
