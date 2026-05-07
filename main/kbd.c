@@ -191,7 +191,7 @@ esp_err_t kbd_init(void)
 	return ESP_OK;
 }
 
-esp_err_t kbd_send(const char *text, int len)
+esp_err_t kbd_send(const char *text, size_t len)
 {
 	size_t sent;
 

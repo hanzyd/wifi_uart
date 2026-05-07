@@ -4,6 +4,6 @@
 #include <esp_err.h>
 
 esp_err_t kbd_init(void);
-esp_err_t kbd_send(const char *text, int len);
+esp_err_t kbd_send(const char *text, size_t len);
 
 #endif
