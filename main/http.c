@@ -189,7 +189,7 @@ static httpd_uri_t reset = {
 	.user_ctx = NULL
 };
 
-esp_err_t info_endpoint(httpd_req_t *req)
+static esp_err_t info_endpoint(httpd_req_t *req)
 {
 	char resp_str[196];
 	const esp_app_desc_t *desc;
