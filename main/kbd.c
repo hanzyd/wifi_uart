@@ -143,7 +143,7 @@ static void kbd_task(void *arg)
 	
 	while (1) {
 		recv = xStreamBufferReceive(g_stream, rx_buff, sizeof(rx_buff),
-					    pdMS_TO_TICKS(5000));
+					    portMAX_DELAY);
 
 		if (!tud_mounted())
 			continue;
