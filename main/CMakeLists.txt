@@ -5,6 +5,7 @@ idf_component_register(
         "wifi.c"
         "nvm.c"
 		"kbd.c"
+		"log.c"
     INCLUDE_DIRS
         "."
     REQUIRES

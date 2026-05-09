@@ -22,7 +22,7 @@
 
 #include "wifi.h"
 #include "kbd.h"
-
+#include "log.h"
 
 static void reset_task(void *pvParameters)
 {
@@ -58,4 +58,6 @@ void app_main()
 	bool ok = wifi_start_sta_and_connect();
 	if (!ok)
 		wifi_start_ap();
+
+	log_init();
 }
